@@ -1,8 +1,21 @@
 # pov-sejarah-skills
 
-Skill Antigravity reusable untuk memproduksi video **First-Person 3D Low-Poly / Voxel POV Sejarah Bumi & Survival** format vertikal **9:16 (`1080×1920`, 24 fps)** tanpa voice-over narator (*zero-VO*): murni kamera POV 3D (`Three.js`), HUD telemetri real-time (`GeistMono` + `InstrumentSans`), teks sinematik (`InstrumentSerif`), serta audio imersif [`earshot`](https://github.com/Leonxlnx/earshot) + ledakan sub-bass + detak jantung sinkron HUD.
+Skill Antigravity reusable untuk memproduksi video **First-Person POV Sejarah Bumi & Survival** format vertikal **9:16 (`1080×1920`, 24 fps)** tanpa voice-over narator (*zero-VO*): menggabungkan cerita emosional (*Impact* 2-babak & *Slow-burn*), kamera POV 3D (`Three.js` 1080×1920 MSAA + shadow 2048 + Bloom/DoF/Vignette/Film Grain) **atau** mode latar **AI Footage**, HUD telemetri adaptif (`GeistMono` + `InstrumentSans`), teks sinematik (`InstrumentSerif`), serta audio imersif [`earshot`](https://github.com/Leonxlnx/earshot) (`-16 LUFS`).
 
-Mendukung render **1 video cepat (`--langs id`)** saat revisi, maupun **1× render 3D → multi-bahasa (`--langs id,en,clean`)** untuk TikTok/Reels (ID) & YouTube Shorts (EN) sekaligus.
+---
+
+## Fitur Utama & Alur Kerja
+
+1. **Reference Analysis (`scripts/analyze_ref.py`)**: Ekstrak frame tiap 2 detik dari video referensi menjadi contact sheet & kerangka `style_bible.md` (palet warna, durasi shot, gerakan kamera, waktu teks, transisi).
+2. **Dua Templat Cerita + Akurasi Sains (`references/pov-formula.md`)**:
+   - **`Impact`**: Babak 1 POV korban (dengan taruhan & close-up reaksi) + Babak 2 *time-jump* ke *sisi yang ditinggalkan*.
+   - **`Slow-burn`**: 1 tokoh bertahan melewati perubahan lingkungan bertahap tanpa ledakan (hitung waktu + metrik bergeser).
+   - Penjagaan biologis & sains: tanpa `BPM` pada makhluk/era tak berjantung (*Snowball Earth*), *Tahun 536 M* pakai anomali suhu `-2°C` & kecerahan matahari, *Karbon* oksigen `30–35%`, *Carnian* fokus satu momen spesifik, serta label kepastian ilmiah wajib di deskripsi video.
+3. **Kualitas Visual 3D & Mode AI Footage (`lib/pov_kit.js`, `scripts/render_pov.py`)**:
+   - Render 3D native `1080×1920` (min `900×1600`), anti-aliasing MSAA, shadow map `2048×2048`, tekstur piksel prosedural, wajah karakter ekspresif, serta shader **Bloom + Light DoF + Vignette + Film Grain**.
+   - Mode `--ai-footage` untuk menempelkan HUD, `InstrumentSerif` captions, dan audio di atas klip/gambar AI eksternal.
+4. **Verifikasi Otomatis (`scripts/verify_pov.py`)**: Contact sheet tiap 2 detik (`ffmpeg` + Pillow), `ffprobe`, dan pengukuran `ffmpeg loudnorm`.
+5. **Paket Bersih (`scripts/package_skill.py`)**: Export zip atau sinkronisasi ke instalasi global tanpa `.git/` maupun `__pycache__/`.
 
 ---
 
@@ -14,64 +27,39 @@ pov-sejarah-skills/
 ├── README.md                     # Dokumentasi instalasi & pemakaian
 ├── lib/
 │   ├── three.min.js              # Three.js r149 UMD offline
-│   └── pov_kit.js                # Toolkit 3D Low-Poly (terrain, pohon, komet, jamur api, dinosaurus, manusia voxel, POV loop)
+│   └── pov_kit.js                # Toolkit 3D: MSAA, shadow 2048, PostFX shader, pixel textures, wajah ekspresif
 ├── looks/fonts/                  # Bundled font SIL OFL (InstrumentSerif, InstrumentSans, GeistMono)
-├── assets/sfx/                   # Bundled Foley SFX earshot (jungle, meteor_roar, explosion_near, boom_heavy, stampede, firestorm)
+├── assets/sfx/                   # Bundled Foley SFX earshot
 ├── templates/
-│   ├── scene_3d_template.html    # Starter scene 3D Three.js (720x1280 WebGL cepat)
-│   └── overlay_2d_template.html  # Overlay HUD & teks InstrumentSerif native 1080x1920 (ID/EN)
+│   ├── scene_3d_template.html    # Starter scene 3D 1080x1920 + PostFX + close-up ekspresi
+│   └── overlay_2d_template.html  # Overlay HUD adaptif (optional BPM, metrik alternatif) & InstrumentSerif
 ├── references/
-│   ├── pov-formula.md            # Formula 5 babak POV Sejarah Bumi + bank ide episode
-│   └── 3d-visual-grammar.md      # Aturan visual 3D low-poly (fog: false, overtake dari belakang, fall climax) & audio punch
+│   ├── pov-formula.md            # Templat Impact & Slow-burn, aturan emosional, akurasi sains
+│   └── 3d-visual-grammar.md      # Spesifikasi 1080x1920, PostFX, AI-footage, & audio
 └── scripts/
-    ├── check_env.py              # Cek Python, ffmpeg/ffprobe, Playwright WebGL, earshot
-    ├── gen_sfx.py                # Salin SFX bawaan atau generate custom via `earshot make`
-    ├── mix_pov_audio.py          # Mixer zero-VO (SFX + ledakan berlapis + meteor dive + detak jantung + piano -> -16 LUFS)
-    └── render_pov.py             # Render 3D WebGL -> MP4 (default 1 video: --langs id; atau --langs id,en,clean)
+    ├── check_env.py              # Cek Python, Pillow, ffmpeg/ffprobe, Playwright WebGL 1080x1920, earshot
+    ├── analyze_ref.py            # Ekstrak frame 2s video referensi -> ref_contact_sheet.jpg + style_bible.md
+    ├── gen_sfx.py                # Salin SFX bawaan / generate via `earshot make`
+    ├── mix_pov_audio.py          # Mixer zero-VO -> -16 LUFS
+    ├── render_pov.py             # Render 3D (1080x1920 / min 900x1600) atau --ai-footage -> MP4
+    ├── verify_pov.py             # Contact sheet 2s + ffprobe + loudnorm verification report
+    └── package_skill.py          # Paket/install bersih tanpa .git dan __pycache__
 ```
 
 ---
 
-## Instalasi ke Antigravity
+## Instalasi Bersih ke Antigravity
 
-Salin atau symlink folder `pov-sejarah-skills/` ke salah satu lokasi berikut:
-
-- **Per-proyek:** `<root-proyek>/.agents/skills/pov-sejarah-skills/`
-- **Global (Linux/macOS):** `~/.gemini/config/skills/pov-sejarah-skills/`
-- **Global (Windows):** `%USERPROFILE%\.gemini\config\skills\pov-sejarah-skills\`
-
----
-
-## Persiapan Environment
-
-1. Pastikan **Python 3.10+** serta **`ffmpeg` & `ffprobe`** tersedia di `PATH`.
-2. Pasang dependensi Python + Chromium Playwright:
-   ```bash
-   pip install playwright numpy scipy
-   python -m playwright install chromium
-   ```
-   *(Opsional untuk generate SFX custom baru: pasang [`Leonxlnx/earshot`](https://github.com/Leonxlnx/earshot)).*
-3. Verifikasi environment & dukungan WebGL headless:
-   ```bash
-   python scripts/check_env.py
-   ```
-
----
-
-## Contoh Pemakaian Cepat
+Jangan menyalin `.git/` atau `__pycache__/` ke folder skill terpasang:
 
 ```bash
-# 1. Siapkan folder SFX
-python scripts/gen_sfx.py --out-dir audio/sfx
+python -B scripts/package_skill.py --install-global
+```
 
-# 2. Mix audio master zero-VO (-16 LUFS)
-python scripts/mix_pov_audio.py --plan audio/audio_plan.json --sfx-dir audio/sfx --out audio/mix.wav
+Atau cek kebersihan & buat arsip `.zip` siap distribusi:
 
-# 3. Render 1 video Indonesia cepat (default)
-python scripts/render_pov.py --scene scene_3d.html --overlay overlay_2d.html --audio audio/mix.wav --out-prefix ./dino-pov --dur 36 --langs id
-
-# Atau render 1x 3D -> langsung dapat versi ID + EN + Clean sekaligus:
-python scripts/render_pov.py --scene scene_3d.html --overlay overlay_2d.html --audio audio/mix.wav --out-prefix ./dino-pov --dur 36 --langs id,en,clean
+```bash
+python -B scripts/package_skill.py --zip dist/pov-sejarah-skills.zip
 ```
 
 ---
@@ -80,5 +68,3 @@ python scripts/render_pov.py --scene scene_3d.html --overlay overlay_2d.html --a
 
 - `lib/three.min.js` — Three.js (MIT License).
 - `looks/fonts/` — SIL Open Font License 1.1 (lihat [`looks/fonts/LICENSES.txt`](looks/fonts/LICENSES.txt)).
-- Seluruh script, `lib/pov_kit.js`, dan dokumentasi dibuat khusus untuk workflow `pov-sejarah-skills`.
-

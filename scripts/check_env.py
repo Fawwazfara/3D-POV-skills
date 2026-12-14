@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Cross-platform environment check (Python, ffmpeg/ffprobe, Playwright WebGL, earshot) for pov-sejarah-skills."""
+"""Cross-platform environment check (Python, Pillow, ffmpeg/ffprobe, Playwright WebGL 1080x1920, earshot)."""
 import importlib, pathlib, shutil, sys
+sys.dont_write_bytecode = True
 
-REQUIRED_PY = ["playwright", "numpy", "scipy"]
+REQUIRED_PY = ["playwright", "numpy", "scipy", "PIL"]
 REQUIRED_BIN = ["ffmpeg", "ffprobe"]
 
 
@@ -14,7 +15,8 @@ def main():
             importlib.import_module(mod)
             print(f"  [OK] python:{mod}")
         except ImportError:
-            print(f"  [MISS] python:{mod} -> pip install {mod}")
+            pkg = "Pillow" if mod == "PIL" else mod
+            print(f"  [MISS] python:{mod} -> pip install {pkg}")
             ok = False
 
     for b in REQUIRED_BIN:
@@ -32,11 +34,11 @@ def main():
         launch_args = ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] if sys.platform.startswith("linux") else []
         with sync_playwright() as pw:
             br = pw.chromium.launch(args=launch_args)
-            pg = br.new_page(viewport={"width": 360, "height": 640})
-            pg.set_content("<canvas id=c width=360 height=640></canvas><script>const g=c.getContext('webgl2')||c.getContext('webgl');window.__gl=g?g.getParameter(g.RENDERER):'NONE';</script>")
+            pg = br.new_page(viewport={"width": 1080, "height": 1920})
+            pg.set_content("<canvas id=c width=1080 height=1920></canvas><script>const g=c.getContext('webgl2')||c.getContext('webgl');window.__gl=g?g.getParameter(g.RENDERER):'NONE';</script>")
             gl = pg.evaluate("window.__gl")
             br.close()
-            print(f"  [{'OK' if gl != 'NONE' else 'MISS'}] playwright WebGL -> {gl}")
+            print(f"  [{'OK' if gl != 'NONE' else 'MISS'}] playwright WebGL (1080x1920) -> {gl}")
             if gl == "NONE":
                 ok = False
     except Exception as exc:
@@ -49,4 +51,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

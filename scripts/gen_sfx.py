@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Prepare Foley SFX folder via bundled assets/sfx or custom `earshot make` prompts/sounds."""
 import argparse, json, pathlib, shutil, subprocess, sys
+sys.dont_write_bytecode = True
 
 SKILL_ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUNDLED_SFX = SKILL_ROOT / "assets" / "sfx"

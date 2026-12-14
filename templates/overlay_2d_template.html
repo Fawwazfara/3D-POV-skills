@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8" />
-<title>POV Sejarah 3D — HUD & Editorial Captions Overlay</title>
+<title>POV Sejarah — Adaptive Telemetry HUD & InstrumentSerif Overlay</title>
 <style>
   @font-face {
     font-family: 'InstrumentSerif';
@@ -89,17 +89,19 @@
     ctx.clearRect(0, 0, W, H);
     t = clamp(t, 0, DUR);
 
-    const topV = ctx.createLinearGradient(0, 0, 0, 360);
+    const topV = ctx.createLinearGradient(0, 0, 0, 380);
     topV.addColorStop(0, 'rgba(0,0,0,0.48)');
     topV.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = topV;
-    ctx.fillRect(0, 0, W, 360);
+    ctx.fillRect(0, 0, W, 380);
 
+    // ── Adaptive Telemetry HUD (Supports non-BPM modes for pre-heart eras like Snowball Earth!) ──
     const hudFade = smoothstep(0.1, 0.6, t) * (1 - smoothstep(DUR - 1.0, DUR, t));
     if (hudFade > 0.01) {
       ctx.save();
       ctx.globalAlpha = hudFade;
-      const hx = 68, hy = 138;
+      const hx = 68;
+      let hy = 138;
       const endSwitch = SPEC.impact_blackout_t || (DUR - 3.8);
 
       ctx.font = '600 18px InstrumentSans, sans-serif';
@@ -109,33 +111,54 @@
 
       ctx.font = '600 30px GeistMono, monospace';
       ctx.fillStyle = '#FBF8F3';
-      ctx.fillText(t > endSwitch ? COPY.eraAfter : COPY.eraVal, hx, hy + 38);
+      const eraTxt = (t > endSwitch && COPY.eraAfter) ? COPY.eraAfter : COPY.eraVal;
+      ctx.fillText(eraTxt, hx, hy + 38);
+      hy += 96;
 
-      const bpm = t >= endSwitch ? 0 : evalCurve(SPEC.bpm_curve || [[0, 64], [DUR, 180]], t);
-      ctx.font = '600 17px InstrumentSans, sans-serif';
-      ctx.fillStyle = 'rgba(255, 244, 230, 0.62)';
-      ctx.fillText(COPY.hrLabel, hx, hy + 96);
-
-      ctx.font = '700 44px GeistMono, monospace';
-      ctx.fillStyle = bpm > 130 ? '#FF6B4A' : '#FBF8F3';
-      ctx.fillText(bpm > 0 ? `${Math.round(bpm)}` : '---', hx, hy + 146);
-
-      ctx.font = '500 18px GeistMono, monospace';
-      ctx.fillStyle = 'rgba(255, 244, 230, 0.62)';
-      ctx.fillText('BPM', hx + (bpm >= 100 || bpm === 0 ? 96 : 68), hy + 146);
-
-      if (COPY.metricLabel && SPEC.metric_curve) {
-        const mv = evalCurve(SPEC.metric_curve, t);
+      // Optional Heart Rate (OMIT completely when creature has no heart or SPEC.disable_bpm === true!)
+      if (!SPEC.disable_bpm && COPY.hrLabel && SPEC.bpm_curve) {
+        const bpm = t >= endSwitch ? 0 : evalCurve(SPEC.bpm_curve, t);
         ctx.font = '600 17px InstrumentSans, sans-serif';
         ctx.fillStyle = 'rgba(255, 244, 230, 0.62)';
-        ctx.fillText(COPY.metricLabel, hx, hy + 194);
+        ctx.fillText(COPY.hrLabel, hx, hy);
+
+        ctx.font = '700 44px GeistMono, monospace';
+        ctx.fillStyle = bpm > 130 ? '#FF6B4A' : '#FBF8F3';
+        ctx.fillText(bpm > 0 ? `${Math.round(bpm)}` : '---', hx, hy + 50);
+
+        ctx.font = '500 18px GeistMono, monospace';
+        ctx.fillStyle = 'rgba(255, 244, 230, 0.62)';
+        ctx.fillText('BPM', hx + (bpm >= 100 || bpm === 0 ? 96 : 68), hy + 50);
+        hy += 98;
+      }
+
+      // Flexible Physical Metrics list (e.g. Temperature Anomaly, Sun Brightness %, Oxygen %, Days Elapsed)
+      const metrics = COPY.metrics || (COPY.metricLabel ? [{
+        label: COPY.metricLabel, unit: COPY.metricUnit || '', curve: SPEC.metric_curve,
+        dangerAbove: SPEC.metric_danger, dangerBelow: SPEC.metric_danger_below, decimals: SPEC.metric_decimals || 0,
+      }] : []);
+
+      for (const m of metrics) {
+        const curve = m.curve || SPEC[m.curveKey];
+        if (!curve) continue;
+        const val = evalCurve(curve, t);
+        const isDanger = (m.dangerAbove !== undefined && val > m.dangerAbove) ||
+                         (m.dangerBelow !== undefined && val < m.dangerBelow);
+        ctx.font = '600 17px InstrumentSans, sans-serif';
+        ctx.fillStyle = 'rgba(255, 244, 230, 0.62)';
+        ctx.fillText(m.label, hx, hy);
+
+        const dec = m.decimals || 0;
+        const valStr = `${m.prefix || ''}${val.toFixed(dec)}${m.unit || ''}`;
         ctx.font = '600 30px GeistMono, monospace';
-        ctx.fillStyle = mv > (SPEC.metric_danger ?? 100) ? '#FF8A4A' : '#FBF8F3';
-        ctx.fillText(`${Math.round(mv)}${COPY.metricUnit || ''}`, hx, hy + 230);
+        ctx.fillStyle = isDanger ? '#FF8A4A' : '#FBF8F3';
+        ctx.fillText(valStr, hx, hy + 36);
+        hy += 82;
       }
       ctx.restore();
     }
 
+    // ── Center Editorial Captions ──
     for (const c of (COPY.captions || [])) {
       if (t >= c.t0 && t <= c.t1) {
         const uIn = smoothstep(c.t0, c.t0 + 0.35, t);
@@ -145,13 +168,14 @@
         ctx.save();
         ctx.globalAlpha = alpha;
         const lines = c.text.split('\n');
-        const baseY = 890 + dy - ((lines.length - 1) * 34);
+        const baseY = (c.y || 890) + dy - ((lines.length - 1) * 34);
         lines.forEach((ln, i) => drawStyledLine(ln, baseY + i * 74, c.hl, 62, true));
         ctx.restore();
       }
     }
 
-    const endT = SPEC.end_card_t || (DUR - 3.6);
+    // ── Viewer-Connecting Reflective Ending ──
+    const endT = SPEC.end_card_t || (DUR - 3.8);
     if (t >= endT && COPY.endTitle) {
       const uIn = smoothstep(endT, endT + 0.7, t);
       const uOut = 1 - smoothstep(DUR - 0.7, DUR, t);
@@ -188,4 +212,3 @@
 </script>
 </body>
 </html>
-

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Zero-VO cinematic audio mixer for pov-sejarah-skills: earshot SFX + layered explosions + meteor dives + synced heartbeat + cinema piano -> -16 LUFS."""
-import argparse, json, math, os, pathlib, re, subprocess, tempfile
+import argparse, json, math, os, pathlib, re, subprocess, sys, tempfile
+sys.dont_write_bytecode = True
 import numpy as np
 from scipy import signal
 from scipy.io import wavfile
