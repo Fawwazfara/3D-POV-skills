@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<title>POV Sejarah 3D — Scene Template</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 720px; height: 1280px; overflow: hidden; background: #000; }
+  canvas { display: block; width: 720px; height: 1280px; }
+</style>
+</head>
+<body>
+<canvas id="gl" width="720" height="1280"></canvas>
+<script src="{{THREE_URI}}"></script>
+<script src="{{POVKIT_URI}}"></script>
+<script>
+(() => {
+  const {
+    lerp, smoothstep, makeRng, createBaseStage, makeValleyTerrain,
+    makeVoxelTree, makeTriceratops, makeComet, animateLegs, mountPovLoop
+  } = window.PovKit;
+
+  const DUR = {{DURATION}};
+  const stage = createBaseStage(document.getElementById('gl'), { w: 720, h: 1280, skyHex: 0x88b8d8 });
+  const rng = makeRng(2026);
+
+  stage.scene.add(makeValleyTerrain());
+  for (let i = 0; i < 40; i++) {
+    const side = rng() < 0.5 ? -1 : 1;
+    const t = makeVoxelTree(6 + rng() * 6);
+    t.position.set(side * (8 + rng() * 24), 0, 12 - rng() * 140);
+    stage.scene.add(t);
+  }
+
+  const companion = makeTriceratops();
+  stage.scene.add(companion.root);
+
+  mountPovLoop(stage, DUR, (t) => {
+    const camZ = 4.0 - t * 2.5;
+    stage.camera.position.set(0, 2.5 + Math.abs(Math.sin(t * 4)) * 0.14, camZ);
+    stage.camera.rotation.set(0.05, Math.sin(t * 0.6) * 0.18, 0);
+    companion.root.position.set(-3.2, 0, camZ - 7.5);
+    animateLegs(companion, t * 5.0, 0.4);
+  });
+})();
+</script>
+</body>
+</html>
+

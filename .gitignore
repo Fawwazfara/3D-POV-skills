@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+_frames*/
+*.mp4
+*.webm
+raw_mix.wav
+mix.wav
+.DS_Store
+Thumbs.db
+
